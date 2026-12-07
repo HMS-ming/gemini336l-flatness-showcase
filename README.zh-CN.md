@@ -3,6 +3,8 @@
 [![CI](https://github.com/HMS-ming/gemini336l-flatness-showcase/actions/workflows/ci.yml/badge.svg)](https://github.com/HMS-ming/gemini336l-flatness-showcase/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+[English](README.md) | **简体中文**
+
 两台 Orbbec Gemini 336L 深度相机，一条标定链，一个融合面。工作台把一对深度帧变成有符号的平整度偏差图、覆盖率图、最差剖面曲线，以及一份把整体统计与局部超差分开报的三规则判定。
 
 它只回答一个问题，而且要求用实测回答：**多加一个视角，在难测表面上究竟买到了什么？** 在黑色高光亚克力板上，答案是覆盖率高 6 个百分点、峰谷值下降 44.6%、检出限从 1 mm 降到 0.5 mm。
@@ -181,6 +183,8 @@ docs/                          原理、采集流程、精度、案例、避坑
 ```
 
 ## 文档
+
+技术文档为中文正文，每篇开头附英文摘要。
 
 | 文档 | 内容 |
 |---|---|
