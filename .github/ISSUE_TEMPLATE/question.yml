@@ -1,0 +1,35 @@
+name: Question or setup help
+description: Ask how to install, calibrate or interpret a result.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check `docs/troubleshooting.md` and `docs/measurement-protocol.md` first —
+        most setup problems are already documented there.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you already tried
+      placeholder: |
+        Commands run:
+        Output:
+        Docs read:
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        OS:
+        Python:
+        Camera and depth profile:
+    validations:
+      required: false

@@ -1,0 +1,9 @@
+# Runtime dependencies for the workspace, the calibration chain and the exports.
+# The browser UI is served by the standard library, so no web framework is needed.
+numpy>=1.26
+pandas>=2.2
+matplotlib>=3.8
+opencv-python-headless>=4.8
+Pillow>=10
+pypdf>=5,<8
+pypdfium2>=4.30,<6

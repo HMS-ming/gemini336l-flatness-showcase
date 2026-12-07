@@ -1,0 +1,54 @@
+name: Accuracy or measurement issue
+description: The numbers disagree with a reference instrument, or two runs disagree with each other.
+labels: ["accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Accuracy reports are only actionable when the conditions are recorded.
+        Fill in every field that applies; leave the rest blank.
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: Symptom
+      options:
+        - Flatness value differs from a reference instrument
+        - Two repeated runs disagree
+        - Coverage looks wrong (holes not counted, or counted twice)
+        - Three-rule verdict disagrees with the deviation map
+        - Detection limit worse than expected
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Measurement setup
+      placeholder: |
+        Specimen / material / finish:
+        Working distance:
+        Depth profile and depth unit:
+        Tolerance and nominal thickness:
+        Box: auto or fixed (give the box if fixed)
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference instrument
+      description: What did you compare against, and what is its uncertainty?
+    validations:
+      required: false
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Observed numbers
+      description: Paste report.json metrics, or attach grid.csv and the 2D/3D images.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true

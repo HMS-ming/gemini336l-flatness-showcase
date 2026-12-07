@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software in academic work, please cite it as below."
+title: "Gemini 336L Dual-View Flatness Inspection"
+abstract: >-
+  Dual-view flatness inspection with two Orbbec Gemini 336L depth cameras:
+  stereo calibration with hold-out validation, a reusable baseline plane, a
+  5 mm evaluation grid, inverse-variance fusion and a three-rule flatness
+  verdict that separates global statistics from local out-of-tolerance
+  segments.
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/HMS-ming/gemini336l-flatness-showcase"
+version: 0.1.0
+date-released: 2026-12-07
+keywords:
+  - depth camera
+  - flatness
+  - surface metrology
+  - stereo calibration
+  - Orbbec Gemini 336L
+  - sensor fusion
+authors:
+  - name: "Gemini 336L Flatness authors"

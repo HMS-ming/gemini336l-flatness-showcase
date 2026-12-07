@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a0d">
+  <title>Gemini 双机标定台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/workflow.js" defer></script>
+  <script src="/history.js" defer></script>
+  <script src="/experiment-review.js" defer></script>
+  <script src="/lab-results.js" defer></script>
+  <script src="/experiments.js" defer></script>
+  <script src="/depth-check.js" defer></script>
+  <script src="/noise-calib.js" defer></script>
+  <script src="/flatness-demo.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="shell bar-inner">
+      <a class="brand" href="/" aria-label="Gemini 双机标定台首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Gemini <strong>双机标定台</strong></span>
+      </a>
+      <nav aria-label="工作台视图">
+        <button type="button" id="work-tab" class="nav-button active" aria-pressed="true">采集工作台</button>
+        <button type="button" id="lab-tab" class="nav-button" aria-pressed="false" hidden>实验工作台</button>
+        <button type="button" id="history-tab" class="nav-button" aria-pressed="false">历史记录</button>
+      </nav>
+      <div class="header-actions">
+        <div class="connection"><span class="status-dot" id="connection-dot"></span><span id="connection">正在连接工作台</span></div>
+        <button id="leave" type="button" class="button small secondary" hidden>退出本轮</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="work-view" aria-label="采集工作台">
+      <div class="page-intro">
+        <div>
+          <h1><span id="work-heading">双机标定</span></h1>
+          <p id="work-subtitle">棋盘外参、深度尺度与平板对齐</p>
+        </div>
+        <div class="intro-actions">
+          <button class="button secondary" id="compare" type="button" hidden>查看上轮图像</button>
+          <button class="button secondary" id="noise-calib-open" type="button">噪声标定</button>
+          <button class="button secondary" id="flatness-open" type="button">实物平整度</button>
+          <button class="button secondary" id="depth-check-open" type="button">试采深度</button>
+          <button class="button primary" id="quick-scan" type="button">扫描设备</button>
+        </div>
+      </div>
+      <ol class="calibration-progress" id="calibration-progress" aria-label="本轮标定与验收进度" hidden>
+        <li><strong>彩色外参</strong><span>待采集</span></li>
+        <li><strong>深度尺度复核</strong><span>待复核</span></li>
+        <li><strong>平板对齐复核</strong><span>待复核</span></li>
+        <li><strong>本轮验收</strong><span>待验收</span></li>
+      </ol>
+      <div class="result-verdict" id="result-verdict" hidden>
+        <strong id="verdict-title"></strong>
+        <p id="verdict-detail" role="status"></p>
+        <button id="plate-refine" type="button" class="button small secondary" hidden>生成深度平移修正</button>
+      </div>
+      <ol class="calibration-progress" id="experiment-progress" aria-label="实验流程" hidden>
+        <li><strong>合格标定</strong><span>待选择</span></li>
+        <li><strong>摆位与选区</strong><span>待创建</span></li>
+        <li><strong>平板基线</strong><span>待采集</span></li>
+        <li><strong>实验采集</strong><span>待采集</span></li>
+      </ol>
+      <section id="lab-mobile-summary" class="lab-mobile-summary" aria-label="当前实验操作" hidden>
+        <div><strong id="lab-mobile-title"></strong><p class="text-muted" id="lab-mobile-next"></p></div>
+        <button id="lab-mobile-jump" class="button small secondary" type="button">当前操作</button>
+      </section>
+      <div class="workspace">
+        <section aria-labelledby="view-heading" class="view-section">
+          <div class="section-head">
+            <h2 id="view-heading">相机画面</h2>
+            <span id="view-kind" class="text-muted">实时彩色预览</span>
+          </div>
+          <div class="video-grid">
+            <article class="camera">
+              <div class="camera-head"><span class="role"><b>V1</b> 主视角</span><span class="serial" id="serial-1"></span></div>
+              <div class="screen" id="screen-1">
+                <div class="placeholder" id="placeholder-1"><span class="focus-mark" aria-hidden="true"></span>等待连接相机</div>
+                <img id="video-1" alt="主视角相机画面" hidden>
+                <canvas id="overlay-1" aria-hidden="true"></canvas>
+                <span class="frame-badge" id="frame-badge-1" hidden>上次画面</span>
+              </div>
+              <div class="camera-foot"><span class="feed-status" id="feed-1">预览关闭</span><span class="text-muted" id="preview-timing-1">RGB</span></div>
+              <p class="feed-issue" id="feed-issue-1" hidden></p>
+            </article>
+            <article class="camera">
+              <div class="camera-head"><span class="role"><b>V2</b> 辅视角</span><span class="serial" id="serial-2"></span></div>
+              <div class="screen" id="screen-2">
+                <div class="placeholder" id="placeholder-2"><span class="focus-mark" aria-hidden="true"></span>等待连接相机</div>
+                <img id="video-2" alt="辅视角相机画面" hidden>
+                <canvas id="overlay-2" aria-hidden="true"></canvas>
+                <span class="frame-badge" id="frame-badge-2" hidden>上次画面</span>
+              </div>
+              <div class="camera-foot"><span class="feed-status" id="feed-2">预览关闭</span><span class="text-muted" id="preview-timing-2">RGB</span></div>
+              <p class="feed-issue" id="feed-issue-2" hidden></p>
+            </article>
+          </div>
+
+        </section>
+        <aside class="rail" aria-label="当前操作和相机设置">
+          <section class="guide panel" aria-labelledby="guide-title">
+            <div class="guide-main">
+              <p class="section-tag" id="guide-tag">准备采集</p>
+              <h2 id="guide-title">先让两台相机看到同一块棋盘</h2>
+              <p id="guide-hint">固定相机，将棋盘贴在平整硬背板上。扫描设备，然后选择主、辅相机。</p>
+              <dl class="guide-steps" id="guide-steps" hidden>
+                <div><dt>摆什么</dt><dd id="guide-step-what"></dd></div>
+                <div><dt>怎么摆</dt><dd id="guide-step-how"></dd></div>
+                <div><dt>采几次</dt><dd id="guide-step-count"></dd></div>
+                <div><dt>下一步</dt><dd id="guide-step-next"></dd></div>
+              </dl>
+              <div class="plate-review-summary" id="plate-review-summary" hidden></div>
+              <div class="guide-note" id="guide-note">网页打开后相机保持关闭，开启预览由你控制。</div>
+              <details class="tech-details" id="guide-tech-details" hidden>
+                <summary>算法与验收说明</summary>
+                <p id="guide-tech-text"></p>
+              </details>
+              <div class="lab-actions" id="plate-landmarks" hidden>
+                <button id="plate-region" type="button" class="button secondary small" hidden>自动框选同一区域</button>
+                <button id="plate-auto" type="button" class="button secondary small" hidden>自动找 A、B</button>
+                <button id="plate-mark-toggle" type="button" class="button secondary small">标记 A、B</button>
+                <button id="plate-mark-clear" type="button" class="button secondary small">清除标记</button>
+                <span id="plate-mark-count" class="text-muted"></span>
+                <a id="plate-tags-download" href="/plate-tags.pdf" download="平板对齐定位码-A4.pdf" hidden>下载 A4 定位码</a>
+              </div>
+              <div class="scale-input" id="scale-input" hidden>
+                <label for="scale-displacement">量具确认的 A 到 B 垂直板面移动距离（mm）</label>
+                <input id="scale-displacement" type="number" min="50" max="500" step="any" placeholder="50–500" aria-describedby="scale-displacement-note">
+                <button type="button" class="button secondary small" id="scale-reset">从位置 A 重做</button>
+                <p class="guide-note scale-displacement-note" id="scale-displacement-note" role="status" hidden></p>
+              </div>
+            </div>
+            <div class="measure-grid" id="measure-grid">
+              <div><span>当前倾角</span><strong id="tilt">—</strong></div>
+              <div><span>与最相近的已拍姿态相差</span><strong id="gap">—</strong></div>
+            </div>
+            <div class="task-bar" id="task-bar" hidden>
+              <div>
+                <strong id="task-title">采集当前姿态</strong>
+                <div id="task-subtitle" role="status">保持棋盘稳定，等两台相机都拍完。</div>
+              </div>
+              <div class="task-actions">
+                <button id="scale-auto" type="button" class="button secondary" hidden>自动框选板面</button>
+                <button id="clear" type="button" class="button secondary" hidden>清除选区</button>
+                <button id="action" type="button" class="button primary">采集这一组</button>
+              </div>
+              <p id="action-reason" class="button-reason" role="status" hidden></p>
+            </div>
+          </section>
+          <div id="lab-panel" class="lab-operator" hidden>
+            <section class="panel lab-card" id="lab-mode-card" hidden>
+              <div class="section-head">
+                <h2 id="lab-camera-mode"></h2>
+                <button id="lab-switch-mode" class="button small secondary" type="button"></button>
+              </div>
+              <p id="lab-mode-note" class="text-muted"></p>
+            </section>
+            <section class="panel lab-card" id="lab-gate">
+              <h2>验收后开始样件实验</h2>
+              <p id="lab-gate-note"></p>
+              <div class="lab-actions">
+                <button id="lab-back" class="button primary" type="button">返回标定</button>
+                <button id="lab-history" class="button secondary" type="button">打开历史轮次</button>
+              </div>
+            </section>
+            <section class="panel lab-card lab-task-panel" id="lab-controls" hidden>
+              <header class="lab-pose-header">
+                <div class="section-head">
+                  <h2 id="lab-pose-title">实验摆位</h2>
+                  <button id="lab-add-pose" type="button" class="button small secondary">新建摆位</button>
+                </div>
+                <p id="lab-add-pose-reason" class="button-reason" role="status" hidden></p>
+                <p id="lab-version" class="text-muted"></p>
+                <div id="lab-pose-list" class="lab-actions" role="group" aria-label="选择当前摆位"></div>
+                <button id="lab-open-setup" class="button small secondary" type="button" hidden>打开相机设置</button>
+              </header>
+              <p id="lab-idle" class="text-muted" hidden>点「新建摆位」，按要做的实验选择测量对象。</p>
+              <div id="lab-configure" hidden>
+                <h3 id="lab-configure-title">选择测量对象与区域</h3>
+                <p id="lab-pose-order" class="text-muted" hidden>可以先完成圆盘实验，再新建裸平板摆位。两种摆位各自采集基线。</p>
+                <div id="lab-object-switch" class="lab-object-switch" role="group" aria-label="测量对象">
+                  <button id="lab-mode-plate" type="button" class="lab-task-choice" aria-pressed="true">裸平板</button>
+                  <button id="lab-mode-disc" type="button" class="lab-task-choice" aria-pressed="false">圆盘样件</button>
+                </div>
+                <p id="lab-object-flow" class="guide-note"></p>
+                <p id="lab-rectangle-status">在两路画面分别拖框，四边都留在平板内。</p>
+                <div class="lab-fields">
+                  <label>条件备注<input id="lab-condition-label" maxlength="80" placeholder="如台面水平、室内灯"></label>
+                  <label>实测工作距离 mm<input id="lab-condition-distance" type="number" min="200" max="1500" step="any" placeholder="如 450"></label>
+                  <label>批次类型<select id="lab-batch-type"><option value="formal" selected>正式批次</option><option value="pilot">试测批次</option></select></label>
+                </div>
+                <div class="lab-actions" id="lab-plate-auto-actions">
+                  <button id="lab-auto-region" class="button secondary" type="button">自动框选大板</button>
+                </div>
+                <div id="lab-disc-config" class="lab-disc-box" hidden>
+                  <div class="lab-fields">
+                    <label>圆盘底座厚度 mm<input id="lab-disc-thickness" type="number" step="any" min="1" max="15" value="4" required><small class="field-hint">Φ80 空白底座实测厚度（勿计入凸起高度）</small></label>
+                    <button id="lab-auto-disc" class="button secondary" type="button">自动框选圆盘顶面</button>
+                  </div>
+                  <p class="text-muted">按标定板中心投影，请确认圆盘对准中心。</p>
+                  <div id="lab-disc-methods" class="lab-fields" hidden>
+                    <label>预热方式<select id="lab-disc-warmup"><option value="per_trial">逐次预热</option><option value="shared_batch">整批共用预热</option></select></label>
+                    <label>检出方式<select id="lab-disc-detection"><option value="plane">参考面判警</option><option value="blank_grid">空白基线扣除</option></select></label>
+                  </div>
+                  <p id="lab-disc-methods-hint" class="field-hint" hidden>每个摆位固定这两项设置。共用预热用于同一实物的批量采集。</p>
+                </div>
+                <details>
+                  <summary>使用独立参考面（可选）</summary>
+                  <label class="field lab-reference-label">参考面 JSON（主相机深度坐标系，mm）
+                    <textarea id="lab-reference" rows="3" spellcheck="false" placeholder='{"normal":[0,0,-1],"center_mm":[0,0,450],"label":"量具测得的平面"}'></textarea>
+                  </label>
+                  <p>填写实测的法向、面上一点和来源。留空采用该摆位首拍拟合面。</p>
+                </details>
+                <div class="lab-actions">
+                  <button id="lab-save-pose" class="button primary" type="button">保存摆位</button>
+                  <button id="lab-clear" class="button secondary" type="button">清除框选</button>
+                  <button id="lab-cancel" class="button secondary" type="button">取消</button>
+                </div>
+                <p id="lab-save-pose-reason" class="button-reason" role="status" hidden></p>
+              </div>
+              <div id="lab-measure" hidden>
+                <div id="lab-measure-blank-alert" class="blank-alert" role="alert" hidden>
+                  <div class="blank-alert-body">
+                    <strong>空白对照存在误报</strong>
+                    <p id="lab-measure-blank-text"></p>
+                  </div>
+                  <div class="lab-actions">
+                    <button id="lab-measure-blank-trials" type="button" class="button small secondary">查看空白试次</button>
+                    <button id="lab-measure-blank-figures" type="button" class="button small secondary">查看空白图表</button>
+                  </div>
+                </div>
+                <nav id="lab-task-nav" class="lab-task-nav" aria-label="实验任务">
+                  <button id="lab-flat-tab" class="lab-task-choice" type="button">平板基线</button>
+                  <button id="lab-blank-tab" class="lab-task-choice" type="button">空白误报</button>
+                  <button id="lab-bump-tab" class="lab-task-choice" type="button">凸起检出</button>
+                  <button id="lab-occlusion-tab" class="lab-task-choice" type="button" hidden>遮挡对照</button>
+                  <button id="lab-cylinder-tab" class="lab-task-choice" type="button" hidden>柱面法向</button>
+                </nav>
+                <section class="lab-bump-finish" id="lab-bump-finish" aria-labelledby="lab-bump-finish-title" hidden>
+                  <h3 id="lab-bump-finish-title"></h3>
+                  <p id="lab-bump-finish-note"></p>
+                  <div class="lab-actions">
+                    <button id="lab-bump-summary" type="button" class="button small primary">查看检出结果</button>
+                    <a id="lab-bump-export" class="button small secondary" href="/">下载复算包</a>
+                    <button id="lab-bump-finish-check" type="button" class="button small secondary" hidden></button>
+                  </div>
+                  <p id="lab-bump-after"></p>
+                </section>
+                <div class="lab-current-task">
+                  <div class="section-head">
+                    <h3 id="lab-task-title">采集平板基线</h3>
+                    <button id="lab-adjust" class="button small secondary" type="button">调整选区</button>
+                  </div>
+                  <p id="lab-instruction"></p>
+                  <dl class="guide-steps" id="lab-four-steps">
+                    <div><dt>摆什么</dt><dd id="lab-step-what"></dd></div>
+                    <div><dt>怎么摆</dt><dd id="lab-step-how"></dd></div>
+                    <div><dt>采几次</dt><dd id="lab-step-count"></dd></div>
+                    <div><dt>下一步</dt><dd id="lab-step-next"></dd></div>
+                  </dl>
+                  <details class="tech-details" id="lab-tech-details">
+                    <summary>算法与判警说明</summary>
+                    <p id="lab-tech-text"></p>
+                  </details>
+                </div>
+                <div class="lab-task-fields" id="lab-bump-fields" hidden>
+                  <div id="lab-sample-picker" class="sample-picker" hidden>
+                    <span class="text-muted">本档已采实物（点选沿用编号与尺寸）：</span>
+                    <div id="lab-existing-samples" class="lab-actions"></div>
+                    <button id="lab-new-sample" type="button" class="button small secondary">换新实物</button>
+                  </div>
+                  <div class="lab-fields">
+                    <label>标称高度档 mm<select id="lab-nominal"><option>0.5</option><option>1</option><option selected>2</option><option>5</option><option>10</option></select></label>
+                    <label>实测凸起高度 mm<input id="lab-measured" type="number" step="any" min=".1" max="15"><small class="field-hint" id="lab-measured-hint">凸台顶面高出底座上表面的高度</small></label>
+                    <label>实测凸台直径 mm<input id="lab-diameter" type="number" step="any" min="20" max="90"><small class="field-hint">量中间凸台顶面的直径</small></label>
+                    <label>样件编号<input id="lab-sample" maxlength="32" autocomplete="off" placeholder="如 H2-A"><small class="field-hint">同一实物多次重复用同一编号</small></label>
+                  </div>
+                  <p id="lab-height-warning" class="guide-note caution" role="status" hidden></p>
+                </div>
+                <div id="lab-blank-fields" class="lab-fields lab-task-fields" hidden>
+                  <label>评价区直径 mm<input id="lab-blank-diameter" type="number" step="any" min="20" max="90" value="30"><small class="field-hint">填凸台顶面的实测直径，后面测凸起时沿用</small></label>
+                </div>
+                <p class="text-muted lab-task-fields" id="lab-target" hidden></p>
+                <label id="lab-clear-trial-field" class="field lab-task-fields" hidden>对应的无遮挡试次
+                  <select id="lab-clear-trial"></select>
+                </label>
+                <div id="lab-cylinder-fields" class="lab-task-fields" hidden>
+                  <div class="lab-fields">
+                    <label>实测半径 mm<input id="lab-cylinder-radius" type="number" step="any" min="30" max="150" placeholder="如 40"><small class="field-hint">用实测外径除以 2</small></label>
+                    <label>实测长度 mm<input id="lab-cylinder-length" type="number" step="any" min="80" max="300" placeholder="如 100"></label>
+                  </div>
+                  <div id="lab-cylinder-board-axis" hidden>
+                    <p class="guide-note">通用板背面朝上。让圆管的中点对准圆形中心刻度，沿板的长边横放，两端同高。</p>
+                    <div class="lab-fields">
+                      <label>板面到管顶的垂直高度 mm<input id="lab-cylinder-top" type="number" step="any" min="1" placeholder="用量具实测"></label>
+                    </div>
+                    <div class="lab-actions">
+                      <button id="lab-cylinder-locate" class="button small secondary" type="button">按通用板生成 A、B</button>
+                    </div>
+                    <p id="lab-cylinder-axis-status" class="text-muted" role="status"></p>
+                  </div>
+                  <details id="lab-cylinder-manual">
+                  <summary>查看或手填 A、B 坐标</summary>
+                  <fieldset class="lab-axis">
+                    <legend>轴心 A · V1 深度坐标系，mm</legend>
+                    <label>X<input id="lab-axis-a-x" type="number" step="any" min="-2000" max="2000" required></label>
+                    <label>Y<input id="lab-axis-a-y" type="number" step="any" min="-2000" max="2000" required></label>
+                    <label>Z<input id="lab-axis-a-z" type="number" step="any" min="-2000" max="2000" required></label>
+                  </fieldset>
+                  <fieldset class="lab-axis">
+                    <legend>轴心 B · V1 深度坐标系，mm</legend>
+                    <label>X<input id="lab-axis-b-x" type="number" step="any" min="-2000" max="2000" required></label>
+                    <label>Y<input id="lab-axis-b-y" type="number" step="any" min="-2000" max="2000" required></label>
+                    <label>Z<input id="lab-axis-b-z" type="number" step="any" min="-2000" max="2000" required></label>
+                  </fieldset>
+                  <label class="field">量具或工装来源<input id="lab-cylinder-source" maxlength="100" placeholder="如 V 形块定位工装与高度规"></label>
+                  </details>
+                </div>
+                <div id="lab-next" class="lab-next" hidden>
+                  <span id="lab-next-label"></span>
+                  <button id="lab-next-button" class="button small secondary" type="button"></button>
+                </div>
+                <div id="lab-capture-bar" class="lab-capture-bar">
+                  <div>
+                    <strong id="lab-progress"></strong>
+                    <div id="lab-sample-progress" class="lab-sample-progress" hidden></div>
+                    <p id="lab-message" class="lab-message" role="status"></p>
+                  </div>
+                  <div id="lab-capture-meter" class="lab-capture-meter" hidden>
+                    <div class="lab-capture-meter-heading">
+                      <span id="lab-capture-stage" role="status"></span>
+                      <span id="lab-capture-count" class="count"></span>
+                    </div>
+                    <progress id="lab-capture-progress" max="1" value="0" aria-label="本批采集完成次数"></progress>
+                  </div>
+                  <button id="lab-capture" class="button primary" type="button">采集平板</button>
+                  <p id="lab-capture-reason" class="button-reason" role="status" hidden></p>
+                  <details id="lab-warmup" hidden>
+                    <summary>共用预热试测</summary>
+                    <p class="text-muted">保持同一摆位和实物。两台相机各预热一次，依次采集。试测结果单独保存。</p>
+                    <button id="lab-warmup-capture" class="button secondary" type="button"></button>
+                    <p id="lab-warmup-result" class="lab-message" role="status" hidden></p>
+                    <a id="lab-warmup-download" hidden>下载对照明细</a>
+                  </details>
+                  <details id="lab-blank-correction" hidden>
+                    <summary>空白基线扣除试测</summary>
+                    <p class="text-muted">沿用本摆位的共用预热空白基线。同一批深度比较扣除前后，结果单独保存。</p>
+                    <button id="lab-blank-correction-capture" class="button secondary" type="button"></button>
+                    <p id="lab-blank-correction-result" class="lab-message" role="status" hidden></p>
+                    <a id="lab-blank-correction-download" hidden>下载空白扣除明细</a>
+                  </details>
+                </div>
+              </div>
+            </section>
+          </div>
+          <details class="panel settings" id="setup" open>
+            <summary id="setup-heading">相机与棋盘</summary>
+            <div class="settings-body">
+              <button type="button" class="button small secondary" id="scan">扫描设备</button>
+            <div class="field">
+              <label for="primary">主相机 V1</label>
+              <select id="primary"><option value="">等待扫描</option></select>
+            </div>
+            <div class="field">
+              <label for="secondary">辅相机 V2</label>
+              <select id="secondary"><option value="">等待扫描</option></select>
+            </div>
+            <button id="preview" class="button outline full" type="button" disabled>开启实时预览</button>
+            <p id="preview-reason" class="button-reason" role="status" hidden></p>
+            <div id="board-setup">
+            <hr>
+            <p class="text-muted board-label">填写棋盘方格数和单格实测边长（按内角点识别，自动减 1）</p>
+            <div class="board-import" id="board-import" hidden>
+              <button id="import-board" class="button small secondary" type="button">导入棋盘</button>
+              <input id="board-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.bmp,.webp,.json" hidden>
+              <span class="text-muted">PDF / 图片 / JSON</span>
+              <p id="board-import-status" class="import-status" role="status" hidden></p>
+            </div>
+            <div class="board-fields">
+              <label>横向方格数<input id="cols" type="number" value="10" min="4" max="30"></label>
+              <label>纵向方格数<input id="rows" type="number" value="7" min="4" max="30"></label>
+              <label>单格边长 mm<input id="square" type="number" value="25" min="1" max="100" step="any"></label>
+            </div>
+            <p id="board-inner-hint" class="text-muted board-inner-hint">对应内角点：9 × 6（方格数减 1）</p>
+            <button id="new" class="button primary full" type="button" disabled>开始新标定</button>
+            <p id="setup-status" class="button-reason" role="status"></p>
+            <details>
+              <summary>打印棋盘怎么用</summary>
+              <p>按 100% 原尺寸打印。数黑色+白色方格的总列数与总行数填入「横向/纵向方格数」；量连续几格的总长度再除以格数填入「单格边长」。</p>
+            </details>
+            </div>
+            </div>
+          </details>
+          <section class="panel progress" id="capture-progress" aria-labelledby="progress-title" hidden>
+            <div class="section-head"><h2 id="progress-title">棋盘采集</h2><strong id="progress-count" class="count">0 / 10</strong></div>
+            <progress value="0" max="10" id="progress-bar" aria-label="棋盘姿态棋盘采集"></progress>
+            <div class="steps" id="steps" aria-label="棋盘组数"></div>
+            <p id="round" class="text-muted version" hidden></p>
+          </section>
+        </aside>
+        <div class="review-column">
+          <section class="panel results" id="results" aria-labelledby="result-title" hidden>
+            <div class="section-head"><h2 id="result-title">本轮结果</h2><div class="lab-actions">
+              <button type="button" class="button secondary small" id="scale-rerun" hidden>重做尺度复核</button>
+              <button type="button" class="button secondary small" id="plate-rerun" hidden>重做对齐复核</button>
+              <a id="alignment-download" href="/" hidden>下载对齐记录</a>
+              <a id="result-download" href="/">下载外参</a>
+            </div></div>
+            <div class="calibration-metrics" id="result-metrics"></div>
+            <section class="scale-diagnostic" id="scale-diagnostic" aria-labelledby="scale-diagnostic-title" hidden>
+              <h3 id="scale-diagnostic-title">位移诊断（±5 mm）</h3>
+              <p id="scale-diagnostic-readings"></p>
+              <p id="scale-diagnostic-detail"></p>
+            </section>
+          </section>
+            <section class="panel lab-card" id="lab-analysis" hidden>
+              <div class="section-head">
+                <h2>实验结果</h2>
+                <span class="text-muted" id="lab-result-context"></span>
+              </div>
+              <div class="lab-result-tabs" role="tablist" aria-label="查看实验结果">
+                <button id="lab-overview-tab" type="button" role="tab" aria-controls="lab-result-overview" aria-selected="true">概要</button>
+                <button id="lab-trials-tab" type="button" role="tab" aria-controls="lab-qa" aria-selected="false" tabindex="-1">试次</button>
+                <button id="lab-figures-tab" type="button" role="tab" aria-controls="lab-result-figures" aria-selected="false" tabindex="-1">图表与导出</button>
+              </div>
+              <div id="lab-result-overview" role="tabpanel" aria-labelledby="lab-overview-tab">
+                <div id="lab-overview-blank-alert" class="blank-alert" role="alert" hidden>
+                  <div class="blank-alert-body">
+                    <strong>空白对照存在误报</strong>
+                    <p id="lab-overview-blank-text"></p>
+                  </div>
+                  <div class="lab-actions">
+                    <button id="lab-overview-blank-trials" type="button" class="button small secondary">查看空白试次</button>
+                    <button id="lab-overview-blank-figures" type="button" class="button small secondary">查看空白图表</button>
+                  </div>
+                </div>
+                <div id="lab-summary-metrics" class="result-metrics lab-summary-metrics"></div>
+                <section id="lab-bump-results" aria-labelledby="lab-ladder-title" hidden>
+                  <h3 id="lab-ladder-title">按摆位统计检出限</h3>
+                  <div class="lab-ladder" id="lab-ladder"></div>
+                  <p id="lab-limit" class="text-muted"></p>
+                </section>
+                <div id="lab-occlusion-summary" hidden></div>
+                <div id="lab-cylinder-summary" hidden></div>
+                <details id="lab-metric-details" hidden>
+                  <summary>基线与最近一次测量的详细指标</summary>
+                  <div class="result-metrics" id="lab-metrics"></div>
+                  <p id="lab-reference-mode" class="text-muted"></p>
+                </details>
+              </div>
+              <section id="lab-qa" role="tabpanel" aria-labelledby="lab-trials-tab" hidden>
+                <div class="lab-trial-toolbar">
+                  <label for="lab-trial-filter">试次状态</label>
+                  <select id="lab-trial-filter">
+                    <option value="all">全部试次</option>
+                    <option value="failed">采集失败</option>
+                    <option value="retry">补采记录</option>
+                    <option value="pending">待复判</option>
+                    <option value="void">已作废</option>
+                  </select>
+                  <p class="text-muted" id="lab-trial-count" role="status"></p>
+                </div>
+                <div class="trial-list" id="lab-trials"></div>
+                <section id="lab-retry-form" class="trial-void" hidden>
+                  <h3>补采首次失败的试次</h3>
+                  <p id="lab-retry-hint"></p>
+                  <div class="lab-actions">
+                    <button type="button" id="lab-retry-submit" class="button primary">确认补采一次</button>
+                    <button type="button" id="lab-retry-cancel" class="button secondary">取消</button>
+                  </div>
+                </section>
+                <section id="lab-void-form" class="trial-void" hidden>
+                  <h3>记录作废原因</h3>
+                  <p id="lab-void-impact"></p>
+                  <label for="lab-void-reason">作废原因</label>
+                  <input id="lab-void-reason" maxlength="200" placeholder="如平板被碰动">
+                  <div class="lab-actions">
+                    <button type="button" id="lab-void-submit" class="button primary">标记为作废</button>
+                    <button type="button" id="lab-void-cancel" class="button secondary">取消</button>
+                  </div>
+                </section>
+              </section>
+              <section id="lab-result-figures" role="tabpanel" aria-labelledby="lab-figures-tab" hidden>
+                <div class="lab-export" aria-label="下载实验数据">
+                  <a id="lab-report" class="button small secondary" href="/">下载报告</a>
+                  <a id="lab-trials-csv" class="button small secondary" href="/">试次级 CSV</a>
+                  <a id="lab-samples-csv" class="button small secondary" href="/">样件汇总 CSV</a>
+                  <a id="lab-package" class="button small secondary" href="/">下载结果包</a>
+                  <a id="lab-reproduction" class="button small secondary" href="/" download>下载复算包（含原始深度）</a>
+                </div>
+                <div id="lab-figure-toolbar" class="lab-figure-toolbar">
+                  <label>项目<select id="lab-fig-kind">
+                    <option value="all">全部项目</option>
+                    <option value="flat">平板基线</option>
+                    <option value="blank">空白对照</option>
+                    <option value="bump">凸起检出</option>
+                    <option value="occlusion">遮挡对照</option>
+                    <option value="cylinder">柱面法向</option>
+                  </select></label>
+                  <label>高度档<select id="lab-fig-nominal">
+                    <option value="all">全部档位</option>
+                    <option value="0.5">0.5 mm</option>
+                    <option value="1">1 mm</option>
+                    <option value="2">2 mm</option>
+                    <option value="5">5 mm</option>
+                    <option value="10">10 mm</option>
+                  </select></label>
+                  <label>样件编号<select id="lab-fig-sample"><option value="all">全部样件</option></select></label>
+                  <label>状态<select id="lab-fig-status">
+                    <option value="all">全部状态</option>
+                    <option value="usable">可分析试次</option>
+                    <option value="detected">检出</option>
+                    <option value="missed">未检出</option>
+                    <option value="alarm">有误报</option>
+                    <option value="failed">采集失败</option>
+                    <option value="pending">待复判</option>
+                    <option value="void">已作废</option>
+                  </select></label>
+                  <label class="lab-fig-trial-label">当前试次<select id="lab-fig-trial"></select></label>
+                  <span id="lab-fig-count" class="text-muted"></span>
+                </div>
+                <div id="lab-figure-meta" class="lab-figure-meta" hidden></div>
+                <div id="lab-figure-metrics" class="result-metrics" hidden></div>
+                <div id="lab-line-analysis" class="lab-line-box" hidden>
+                  <div class="section-head">
+                    <h3>扫查线、入射角与三规则</h3>
+                    <span class="text-muted" id="lab-line-source"></span>
+                  </div>
+                  <p id="lab-line-note" class="text-muted"></p>
+                  <div id="lab-line-metrics" class="result-metrics"></div>
+                </div>
+                <p id="lab-figure-note" class="text-muted"></p>
+                <div id="lab-figures" class="lab-figures"></div>
+              </section>
+            </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="history-view" hidden>
+      <div class="page-intro">
+        <div><h1 id="history-heading" tabindex="-1">历史记录</h1><p>查看标定轮次和已导入的实验结果。</p></div>
+        <div>
+          <button id="experiment-import-button" class="button primary" type="button">导入实验复算包</button>
+          <input id="experiment-import-file" type="file" accept=".zip,application/zip" hidden>
+        </div>
+      </div>
+      <p id="experiment-import-status" class="text-muted" role="status" hidden></p>
+      <section id="experiment-import-section" class="experiment-import-section" aria-labelledby="experiment-import-heading" hidden>
+        <h2 id="experiment-import-heading">已导入的实验</h2>
+        <div class="history-list" id="experiment-import-list"></div>
+      </section>
+      <div class="history-toolbar">
+        <label for="history-filter">验收状态</label>
+        <select id="history-filter">
+          <option value="all">全部轮次</option>
+          <option value="passed">合格</option>
+          <option value="pending">进行中</option>
+          <option value="failed">未通过</option>
+        </select>
+        <p id="history-count" class="text-muted" role="status"></p>
+      </div>
+      <div class="history-list" id="history-list" aria-label="标定轮次"></div>
+    </section>
+    <dialog id="experiment-review-dialog" aria-labelledby="experiment-review-title">
+      <header class="experiment-review-header section-head">
+        <div>
+          <h2 id="experiment-review-title">实验回看</h2>
+          <p class="text-muted" id="experiment-review-version"></p>
+        </div>
+        <form method="dialog"><button class="button secondary small" type="submit">返回历史记录</button></form>
+      </header>
+      <div class="experiment-review-body">
+        <div class="history-actions" id="experiment-review-downloads"></div>
+        <div class="lab-trial-toolbar">
+          <label for="experiment-review-pose">摆位</label>
+          <select id="experiment-review-pose"></select>
+        </div>
+        <section aria-labelledby="experiment-review-summary-title">
+          <h3 id="experiment-review-summary-title">实验汇总</h3>
+          <p id="experiment-review-counts" class="text-muted"></p>
+          <div id="experiment-review-samples" class="experiment-review-table"></div>
+        </section>
+        <section aria-labelledby="experiment-review-trials-title">
+          <h3 id="experiment-review-trials-title">试次与图表</h3>
+          <div class="lab-figure-toolbar">
+            <label>类型 <select id="experiment-review-kind"></select></label>
+            <label>试次 <select id="experiment-review-trial"></select></label>
+          </div>
+          <div class="experiment-review-table" id="experiment-review-metrics"></div>
+          <p id="experiment-review-no-chart" class="text-muted" hidden>此试次的图表未包含在包内。</p>
+          <div class="lab-figures" id="experiment-review-charts"></div>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="depth-check-dialog" aria-labelledby="depth-check-title">
+      <div class="depth-check-content">
+        <div class="section-head">
+          <h2 id="depth-check-title">双机深度试采</h2>
+          <form method="dialog"><button class="button secondary small" type="submit">关闭</button></form>
+        </div>
+        <p id="depth-check-intro">放好样件并保持静止。两台相机依次预热并各采 15 帧，通常约 1 分钟。</p>
+        <div class="depth-check-actions">
+          <button class="button primary" id="depth-check-capture" type="button" disabled>采集 V1 / V2 深度</button>
+          <span id="depth-check-status" role="status"></span>
+        </div>
+        <section id="depth-check-result" aria-label="试采结果" hidden>
+          <div class="section-head">
+            <h3 id="depth-check-result-title">最近一次试采</h3>
+            <time class="text-muted" id="depth-check-time"></time>
+          </div>
+          <div class="depth-legend" aria-label="深度色标">
+            <span id="depth-check-near"></span><span class="depth-gradient" aria-hidden="true"></span>
+            <span id="depth-check-far"></span><span class="depth-missing-key">缺测</span>
+          </div>
+          <div class="video-grid" id="depth-check-views"></div>
+          <p id="depth-check-footnote" class="text-muted">两路共用色标。超过半数帧有效的像素取中位深度。</p>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="noise-calib-dialog" aria-labelledby="noise-calib-title">
+      <div class="depth-check-content">
+        <div class="section-head">
+          <h2 id="noise-calib-title">深度噪声标定（多距离 × 多角度）</h2>
+          <form method="dialog"><button class="button secondary small" type="submit">关闭</button></form>
+        </div>
+        <p>独立于固定摆位。每次垫高或垫斜平板后采一组，自动反投影并拟合 σ_z(z, θ)。建议采 3 个距离 × 2–3 个角度（共 6–9 组）。</p>
+        <div class="noise-calib-controls">
+          <label class="noise-field">采集视角
+            <select id="noise-calib-view">
+              <option value="V1">V1 主视角</option>
+              <option value="V2">V2 辅视角</option>
+              <option value="dual">V1 + V2 双机串行</option>
+            </select>
+          </label>
+          <label class="noise-field noise-note-field">本组备注
+            <input id="noise-calib-note" type="text" maxlength="80" placeholder="如：450mm 平放 / 30°斜垫（选填）">
+          </label>
+          <button class="button primary" id="noise-calib-capture" type="button" disabled>采集这一组</button>
+          <button class="button secondary" id="noise-calib-new" type="button">新建轮次</button>
+        </div>
+        <label id="noise-calib-auto-label" hidden><input id="noise-calib-auto-roi" type="checkbox" checked> 采集时自动框选通用板</label>
+        <div id="noise-calib-status" role="status"></div>
+        <section id="noise-calib-summary" aria-label="拟合结果" hidden>
+          <div id="noise-calib-models" class="noise-models-grid"></div>
+          <div id="noise-calib-exports" class="depth-check-actions"></div>
+        </section>
+        <div id="noise-calib-viewer"></div>
+        <div id="noise-calib-list"></div>
+      </div>
+    </dialog>
+    <dialog id="flatness-dialog" aria-labelledby="flatness-title">
+      <div class="depth-check-content">
+        <div class="section-head">
+          <h2 id="flatness-title">实物板面平整度检验</h2>
+          <form method="dialog"><button class="button secondary small" type="submit">关闭</button></form>
+        </div>
+        <p>先对空台面建立平板基线，再放上任意待测板件，实时输出自身平整度 PV/P95、相对台面高度、三规则结论与 2D/3D 起伏图。</p>
+        <section class="flatness-step">
+          <h3>步骤 1 · 建立平板基线</h3>
+          <div class="noise-calib-controls">
+            <label class="noise-field">采集视角
+              <select id="flatness-view">
+                <option value="V1">V1 单视角</option>
+                <option value="dual">V1 + V2 双视角融合</option>
+              </select>
+            </label>
+            <button class="button secondary" id="flatness-detect-board" type="button" disabled>自动框选大板</button>
+            <button class="button primary" id="flatness-baseline-btn" type="button" disabled>按默认框采集基线</button>
+            <button class="button secondary" id="flatness-clear-board" type="button" hidden>清除预选</button>
+            <button class="button secondary" id="flatness-reuse-btn" type="button" hidden>复用实验摆位基线</button>
+            <button class="button secondary" id="flatness-new-btn" type="button">新建检验轮次</button>
+          </div>
+          <div id="flatness-baseline-status" class="flatness-status" role="status"></div>
+          <div id="flatness-baseline-box"></div>
+        </section>
+        <section class="flatness-step">
+          <h3>步骤 2 · 放置待测板件并扫描</h3>
+          <div class="noise-calib-controls">
+            <label class="noise-field noise-note-field">样件名称
+              <input id="flatness-name" type="text" maxlength="60" value="待测板件" placeholder="如：翘曲亚克力板 / 硬币台阶">
+            </label>
+            <label class="noise-field">平整度容差 (mm)
+              <input id="flatness-tol" type="number" step="0.1" min="0.1" max="50" value="1.0">
+            </label>
+            <label class="noise-field">标称板厚 (mm，选填)
+              <input id="flatness-thick" type="number" step="0.1" min="0" max="200" placeholder="选填">
+            </label>
+            <button class="button primary" id="flatness-specimen-btn" type="button" disabled>扫描待测板件</button>
+          </div>
+          <div id="flatness-specimen-status" class="flatness-status" role="status"></div>
+        </section>
+        <div id="flatness-list"></div>
+        <div id="flatness-detail"></div>
+      </div>
+    </dialog>
+    <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+  </main>
+</body>
+</html>

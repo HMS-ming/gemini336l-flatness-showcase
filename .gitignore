@@ -1,0 +1,26 @@
+# Local environment and generated artefacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Captured data and results: these belong to the bench, not to the repository
+calib_raw/
+data/
+outputs/
+Log/
+
+# Archives produced by the packaging scripts
+*.zip
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Packaging output
+*.egg-info/
+build/
+dist/

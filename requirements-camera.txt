@@ -1,0 +1,5 @@
+# Extra dependency for live capture from Orbbec Gemini 336L.
+# pyorbbecsdk2 ships Orbbec's own SDK runtime and is distributed under Orbbec's
+# terms; it is not covered by this repository's license.
+-r requirements.txt
+pyorbbecsdk2>=2.1
