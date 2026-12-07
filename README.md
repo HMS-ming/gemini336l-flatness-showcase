@@ -1,5 +1,8 @@
 # Gemini 336L Dual-View Flatness Inspection
 
+[![CI](https://github.com/HMS-ming/gemini336l-flatness-showcase/actions/workflows/ci.yml/badge.svg)](https://github.com/HMS-ming/gemini336l-flatness-showcase/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 Two Orbbec Gemini 336L depth cameras, one calibration chain, one fused surface. The workbench turns a pair of depth frames into a signed flatness deviation map, a coverage map, a worst-section profile and a three-rule verdict that separates global statistics from local out-of-tolerance segments.
 
 It was built to answer a narrow question with measurements rather than intuition: **what does a second viewpoint actually buy you on hard-to-measure surfaces?** The answer, on black glossy acrylic, is 6 percentage points of coverage, a 44.6% drop in peak-to-valley, and a detection limit that moves from 1 mm to 0.5 mm.
