@@ -196,6 +196,8 @@ src/sfa/                       measurement library
   orbbec.py                    lazy SDK capture adapter
 tests/                         unit and regression tests
 docs/                          architecture, protocol, accuracy, case study, troubleshooting
+assets/                        figures and interface screenshots; assets/doc/ holds lighter
+                               copies used when embedding them in external documents
 ```
 
 ## Documentation

@@ -24,6 +24,16 @@ showcase package ships.
   board import, calibration history and plate inspection.
 - English and Chinese README, technical docs under `docs/`, and six figures
   extracted from the case study.
+- Two interface screenshots in `assets/`, plus lighter copies in `assets/doc/`
+  for documents that embed them.
+- Release assets: a Windows x64 portable package with an embedded Python runtime
+  and the Orbbec SDK, and the `demo-data-v1.zip` sample archive.
+
+### Fixed
+
+- `demo-data-v1.zip` was rebuilt after the first upload: the specimen folders
+  were missing `2d.png`, `3d.png`, `grid.csv` and `report.json`, and the archive
+  now extracts to `data/` at the repository root instead of a staging folder.
 
 ### Not included
 

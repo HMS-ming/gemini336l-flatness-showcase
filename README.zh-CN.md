@@ -196,6 +196,7 @@ src/sfa/                       测量库
   orbbec.py                    惰性加载 SDK 的取流适配
 tests/                         单元与回归测试
 docs/                          原理、采集流程、精度、案例、避坑
+assets/                        图表与界面截图；assets/doc/ 是供外部文档嵌入的压缩副本
 ```
 
 ## 文档

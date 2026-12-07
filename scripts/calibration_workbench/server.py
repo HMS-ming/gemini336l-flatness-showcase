@@ -29,6 +29,7 @@ ASSETS = {
     "/history.js": ("history.js", "text/javascript; charset=utf-8"),
     "/flatness-demo.js": ("flatness-demo.js", "text/javascript; charset=utf-8"),
     "/plate-tags.pdf": ("plate-tags.pdf", "application/pdf"),
+    "/favicon.png": ("favicon.png", "image/png"),
 }
 RESULT_FILES = re.compile(r"stereo(?:_fit_only)?\.json|(?:depth_scale|alignment)_web\.json|(?:matte_plate|depth_holdout)_\d+\.json")
 
