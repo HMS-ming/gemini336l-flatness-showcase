@@ -43,6 +43,9 @@ def iter_files(root: Path):
 
 
 def main() -> int:
+    # Windows 控制台默认代码页无法编码中文，先统一切到 UTF-8，避免误报失败。
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     root = Path(__file__).resolve().parents[1]
     leaks = []
     for path in iter_files(root):
