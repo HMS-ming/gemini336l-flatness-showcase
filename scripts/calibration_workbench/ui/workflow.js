@@ -66,13 +66,12 @@ function calibrationVerdict(data) {
   if (failure) return ["本轮未通过", "彩色外参未通过。" + failure + "。下一步是新建轮次复采棋盘。", "caution"];
   const scale = data.scale?.result;
   const plate = data.plate;
-  const depthTrial = data.session?.depth_trial || data.depth_trial;
   const showcase = !!(data.showcase_mode ?? (typeof mode !== "undefined" && mode.state?.showcase_mode));
   const accepted = showcase ? !!data.calibration_accepted :
     (data.fit_matrix && scale?.pass && plate?.pass &&
       plate.validated_pose_count >= 3 && plate.p95_mm <= 2);
   if (accepted) {
-    return [depthTrial ? "深度修正验收通过" : "本轮合格",
+    return ["本轮合格",
       "彩色外参、深度尺度和平板对齐均已验收通过。可进入实物板面平整度检测。",
       "good"];
   }
@@ -82,17 +81,11 @@ function calibrationVerdict(data) {
   }
   const plateIssue = plateFailure(plate);
   if (plateIssue) {
-    let next = plate.passed_poses ? "先修正当前摆法再采。" : "先把平放这一组做合格。";
-    if (!showcase && !depthTrial && plate.refinement) {
-      next = plate.refinement.reason || "多组偏移一致，可生成独立试用轮次。";
-    }
+    const next = plate.passed_poses ? "先修正当前摆法再采。" : "先把平放这一组做合格。";
     return ["平板对齐尚未通过", `最近一组未通过：${plateIssue}。${next}`, "caution"];
   }
   if (plate?.current && plate.passed_poses >= 3) {
     return ["本轮待验收", "已有三组通过误差检查。还需要更换抬高的板边，补采一个明显不同的倾斜方向。", ""];
-  }
-  if (depthTrial) {
-    return ["深度修正试用 · 待验收", "已固定平移修正和 2 mm 取点间距。请用新数据复核三个不同的板面方向。", ""];
   }
   return ["本轮待验收", "彩色外参和深度尺度已通过。请完成三个不同方向的平板对齐复核。", ""];
 }

@@ -7,7 +7,7 @@
 
 两台 Orbbec Gemini 336L 深度相机，一条标定链，一个融合面。工作台把一对深度帧变成有符号的平整度偏差图、覆盖率图、最差剖面曲线，以及一份把整体统计与局部超差分开报的三规则判定。
 
-它只回答一个问题，而且要求用实测回答：**多加一个视角，在难测表面上究竟买到了什么？** 在黑色高光亚克力板上，答案是覆盖率高 6 个百分点、峰谷值下降 44.6%、检出限从 1 mm 降到 0.5 mm。
+它只回答一个问题，而且要求用实测回答：**多加一个视角，在难测表面上究竟买到了什么？** 在黑色高光亚克力板上，答案是评价区覆盖率高 6 个百分点、峰谷值下降 44.6%；在标准漫反射平面（配合空白基线扣除）上，Φ30 mm 微凸起检出限从 1 mm 推进到 0.5 mm。
 
 ![双视角形貌与最差剖面](assets/fig4-topography-and-profiles.png)
 
@@ -28,10 +28,14 @@
 | 同一测点，虚假尖峰 | +1.52 mm | **+0.08 mm** |
 | Φ80 mm 圆柱，补盲侧法向 P95 | 10.31°（覆盖 79.5%） | **3.13°（100%）** |
 | Φ80 mm 圆柱，整区法向 P95 | 12.69°（覆盖 84.2%） | **10.05°（94.4%）** |
-| Φ30 mm 凸台，0.5 mm 档检出 | 0/6 | **6/6** |
+| Φ30 mm 凸台，0.5 mm 档检出（标准漫反射平面，基线扣除） | 0/6 | **6/6** |
 | 双视角数值计算，约 1,200 格 | 176.0 ms | 426.8 ms（纯 CPU） |
 
 同一块板的四次采集（高光自动框、高光固定框、高光同位复测、哑光翻面）PV 降幅为 38.0%–44.6%；其中同位复测的峰谷值由 4.12 mm 降到 2.39 mm，超容差占比由 7.6% 降到 0.8%。
+
+![黑色高光亚克力板工况与侧边翘曲实拍](assets/fig3-black-acrylic-plate.png)
+
+*内置演示样件实拍：正面高光镜面（左）、反面哑光翻面对照（中）及侧边悬空起翘微距物证（右）。*
 
 ## 这不是什么
 
@@ -54,24 +58,27 @@ cd gemini336l-flatness-showcase
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+pip install -e . --no-deps
 
 python scripts/calibration_web.py --open      # http://127.0.0.1:8768/
 ```
 
 网页界面由标准库 HTTP 服务提供，静态文件在 `scripts/calibration_workbench/ui/`，没有 Web 框架依赖，也没有构建步骤。
 
-不接相机也想看那两组示例时，从 Releases 下载演示数据并解压到 `data/`：
+不接相机也想看那两组示例时，直接下载 [demo-data-v1.zip (v0.1.0 Release)](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/download/v0.1.0/demo-data-v1.zip) 并解压到仓库根目录（生成 `data/`）：
 
 ```bash
 unzip demo-data-v1.zip -d .        # 生成 data/flatness_demo/<会话>/
 ```
 
-接真机需要额外安装 `pyorbbecsdk2` 与 OpenCV：
+接真机需要额外安装 `pyorbbecsdk2`：
 
 ```bash
 pip install -r requirements-camera.txt
 
 python scripts/capture_gemini.py --list
+# 工作台默认及内置示例档位：848x480 @ 30 fps, --depth-unit 1.0
+# 如需高分辨率亚毫米采流，可使用：
 python scripts/capture_gemini.py --serial <SERIAL> --frames 30 --warmup 15 \
     --width 1280 --height 800 --fps 30 --depth-unit 0.2 \
     --acq-id 20261207_DESK_P1_V1_01 --note "摆位/距离/光照"
@@ -132,8 +139,8 @@ python scripts/calibrate_intrinsics.py --help
 | 项目 | 已验证状态 |
 |---|---|
 | 相机 | 2 × Orbbec Gemini 336L，USB 3.x，彩色 + 深度 |
-| 深度档位 | 1280×800 @ 30 fps，亚毫米测量用 0.2 mm 深度单位 |
-| Orbbec SDK | SDK 2.9.3，`pyorbbecsdk` 2.1.2 |
+| 深度档位 | 工作台默认及本文实测数据：`848×480 @ 30 fps`，`1.0 mm` 深度单位（`capture_gemini.py` 另支持 `1280×800 @ 30 fps`，`0.2 mm` 亚毫米档位） |
+| Orbbec SDK | SDK 2.9.3，PyPI 包 `pyorbbecsdk2` 2.1.2（导入名 `pyorbbecsdk`） |
 | 主机 | Windows 10/11 x64，Intel Core Ultra 9 275HX（下文耗时来源） |
 | Python | 3.12 |
 | 依赖 | NumPy、pandas、OpenCV、matplotlib、Pillow、pypdf、pypdfium2；取流另需 `pyorbbecsdk2` |

@@ -35,7 +35,7 @@ function renderHistoryEntry(entry, [verdict, detail, style], status) {
   const row = historyElement("article", "", "panel history-entry");
   const header = historyElement("div", "", "history-header");
   const identity = historyElement("div", "");
-  const name = historyDate(entry.version) + (entry.depth_trial ? " · 深度修正" : "");
+  const name = historyDate(entry.version);
   identity.append(historyElement("h2", name), historyElement("p", entry.version, "text-muted history-label"));
   const state = historyElement("span", verdict, "history-status");
   state.dataset.state = status;
@@ -80,7 +80,7 @@ function renderHistoryEntry(entry, [verdict, detail, style], status) {
   if (values.length) more.append(historyElement("p", values.join(" · "), "text-muted"));
   const downloads = historyElement("div", "", "history-actions");
   const files = [];
-  if (entry.stereo) files.push(entry.fit_matrix ? [entry.depth_trial ? "下载修正外参" : "下载留出验证外参", "stereo_fit_only.json"] : ["下载外参", "stereo.json"]);
+  if (entry.stereo) files.push(entry.fit_matrix ? ["下载留出验证外参", "stereo_fit_only.json"] : ["下载外参", "stereo.json"]);
   if (entry.scale?.result) files.push(["下载尺度记录", "depth_scale_web.json"]);
   if (entry.plate?.current && entry.plate.attempts) files.push(["下载对齐记录", "alignment_web.json"]);
   for (const [label, file] of files) {

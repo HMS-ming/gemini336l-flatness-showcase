@@ -3,8 +3,13 @@
 import sys
 from pathlib import Path
 
-from calibration_workbench.board_import import import_board
-from sfa.orbbec import list_devices
+ROOT = Path(__file__).resolve().parents[1]
+for entry in (str(ROOT / "src"), str(ROOT / "scripts")):
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+
+from calibration_workbench.board_import import import_board  # noqa: E402
+from sfa.orbbec import list_devices  # noqa: E402
 
 
 def main():

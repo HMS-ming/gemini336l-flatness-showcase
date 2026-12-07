@@ -61,7 +61,7 @@ function receive(state) {
   if (state.error && state.error !== previous?.error) showNotice(state.error, true);
   if (state.session?.version !== previous?.session?.version) {
     setImportStatus("");
-    mode.plate = !!state.session?.depth_trial && !state.plate?.pass;
+    mode.plate = false;
     mode.scaleStage = null;
     el("scale-displacement").value = "";
     el("setup").open = !state.session || !state.preview_on;
@@ -636,11 +636,6 @@ function renderResults(state) {
   if (!state.stereo) return;
   const [title, detail, style] = calibrationVerdict(state);
   const verdict = el("result-verdict");
-  const refine = el("plate-refine");
-  refine.hidden = isShowcase(state) || !!state.session.depth_trial || !state.plate?.refinement?.translation_v1_mm || !!colorFailure(state.stereo) ||
-    !state.scale?.result?.pass;
-  refine.disabled = state.busy || mode.sending || mode.detectingPlate;
-  refine.textContent = state.job === "depth_refinement" ? "正在生成试用轮次…" : "生成深度平移修正";
   if (verdict.dataset.key !== [title, detail].join("|")) {
     verdict.dataset.key = [title, detail].join("|");
     verdict.dataset.tone = style === "good" ? "good" : style === "caution" ? "error" : "review";
@@ -711,16 +706,15 @@ function renderResults(state) {
     }));
   }
   const fit = !!state.landmark_feature;
-  const depthTrial = state.session.depth_trial;
-  el("result-title").textContent = depthTrial ? "本轮结果 · 深度修正" : "本轮结果";
+  el("result-title").textContent = "本轮结果";
   el("result-download").href = resultLink(state.session.version,fit ? "stereo_fit_only.json" : "stereo.json");
-  el("result-download").textContent = depthTrial ? "下载修正外参" : fit ? "下载留出验证外参" : "下载外参";
+  el("result-download").textContent = fit ? "下载留出验证外参" : "下载外参";
   el("alignment-download").href = resultLink(state.session.version,"alignment_web.json");
   el("alignment-download").hidden = !fit || !state.plate?.current || !state.plate?.attempts;
   const colorBlocked = !!colorFailure(state.stereo);
   el("plate-rerun").hidden = colorBlocked || !fit || !state.plate?.current || !state.plate?.attempts || mode.plate;
   el("plate-rerun").disabled = state.busy || mode.sending;
-  el("scale-rerun").hidden = depthTrial || colorBlocked || !state.quality_feature || !state.scale?.has_first || !!mode.scaleStage;
+  el("scale-rerun").hidden = colorBlocked || !state.quality_feature || !state.scale?.has_first || !!mode.scaleStage;
   el("scale-rerun").disabled = state.busy || mode.sending;
 }
 
@@ -817,7 +811,6 @@ el("plate-mark-clear").onclick = () => {
   feeds.forEach((feed)=>{feed.marks=[];});
   render();
 };
-el("plate-refine").onclick = () => action("plate/refine", {version: mode.state.session.version});
 el("plate-rerun").onclick = async () => {
   if (await action("plate/reset")) {
     mode.plate = true;

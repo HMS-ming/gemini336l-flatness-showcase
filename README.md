@@ -7,7 +7,7 @@
 
 Two Orbbec Gemini 336L depth cameras, one calibration chain, one fused surface. The workbench turns a pair of depth frames into a signed flatness deviation map, a coverage map, a worst-section profile and a three-rule verdict that separates global statistics from local out-of-tolerance segments.
 
-It was built to answer a narrow question with measurements rather than intuition: **what does a second viewpoint actually buy you on hard-to-measure surfaces?** The answer, on black glossy acrylic, is 6 percentage points of coverage, a 44.6% drop in peak-to-valley, and a detection limit that moves from 1 mm to 0.5 mm.
+It was built to answer a narrow question with measurements rather than intuition: **what does a second viewpoint actually buy you on hard-to-measure surfaces?** On black glossy acrylic, it adds 6 percentage points of coverage and cuts peak-to-valley by 44.6%; on a standard diffuse plane with blank baseline subtraction, it moves the Φ30 mm bump detection limit from 1 mm to 0.5 mm.
 
 ![Dual-view topography and worst-section profiles](assets/fig4-topography-and-profiles.png)
 
@@ -28,10 +28,14 @@ All numbers below were measured on the hardware described under [Environment](#e
 | Same point, spurious peak | +1.52 mm | **+0.08 mm** |
 | Φ80 mm cylinder, blind side, normal P95 | 10.31° (79.5% coverage) | **3.13° (100%)** |
 | Φ80 mm cylinder, whole ROI, normal P95 | 12.69° (84.2% coverage) | **10.05° (94.4%)** |
-| Φ30 mm bump, 0.5 mm step, detected | 0/6 | **6/6** |
+| Φ30 mm bump, 0.5 mm step (diffuse plane, blank-subtracted) | 0/6 | **6/6** |
 | Dual-view numeric pass, ~1,200 cells | 176.0 ms | 426.8 ms (CPU only) |
 
 Four acquisitions of the same plate (glossy auto-box, glossy fixed-box, glossy repeat, matte flipped) gave PV reductions of 38.0%–44.6%, with the peak-to-valley of the repeat pair going from 4.12 mm to 2.39 mm and the share of cells outside tolerance from 7.6% to 0.8%.
+
+![Black glossy acrylic test setup and edge warp](assets/fig3-black-acrylic-plate.png)
+
+*Test specimen used in the built-in showcase: glossy black front (left), matte back flip control (center), and physical edge warp close-up (right).*
 
 ## What this is not
 
@@ -54,24 +58,27 @@ cd gemini336l-flatness-showcase
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+pip install -e . --no-deps
 
 python scripts/calibration_web.py --open      # http://127.0.0.1:8768/
 ```
 
 The web UI is served from `scripts/calibration_workbench/ui/` by a standard-library HTTP server; there is no web framework dependency.
 
-To see the two built-in examples without a camera, unpack the demo dataset from Releases into `data/`:
+To see the two built-in examples without a camera, download [demo-data-v1.zip (v0.1.0 release)](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/download/v0.1.0/demo-data-v1.zip) and unpack it into the repository root (`data/`):
 
 ```bash
 unzip demo-data-v1.zip -d .        # creates data/flatness_demo/<session>/
 ```
 
-Connecting real cameras adds `pyorbbecsdk2` and OpenCV:
+Connecting real cameras adds `pyorbbecsdk2`:
 
 ```bash
 pip install -r requirements-camera.txt
 
 python scripts/capture_gemini.py --list
+# Workbench default & demo data profile: 848x480 @ 30 fps, --depth-unit 1.0
+# Optional high-resolution submillimetre profile:
 python scripts/capture_gemini.py --serial <SERIAL> --frames 30 --warmup 15 \
     --width 1280 --height 800 --fps 30 --depth-unit 0.2 \
     --acq-id 20261207_DESK_P1_V1_01 --note "distance / lighting"
@@ -132,8 +139,8 @@ Verified baseline. Do not mix versions across these boundaries without re-runnin
 | Item | Verified state |
 |---|---|
 | Camera | 2 × Orbbec Gemini 336L, USB 3.x, colour + depth |
-| Depth profile | 1280×800 at 30 fps, 0.2 mm depth unit for the submillimetre runs |
-| Orbbec SDK | SDK 2.9.3, `pyorbbecsdk` 2.1.2 |
+| Depth profile | Workbench default & demo data: `848×480 @ 30 fps, 1.0 mm` depth unit (`1280×800 @ 30 fps, 0.2 mm` supported in `capture_gemini.py` for submillimetre runs) |
+| Orbbec SDK | SDK 2.9.3, PyPI `pyorbbecsdk2` 2.1.2 (import `pyorbbecsdk`) |
 | Host | Windows 10/11 x64, Intel Core Ultra 9 275HX (timings below) |
 | Python | 3.12 |
 | Dependencies | NumPy, pandas, OpenCV, matplotlib, Pillow, pypdf, pypdfium2; `pyorbbecsdk2` for capture |
