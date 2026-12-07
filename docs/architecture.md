@@ -2,7 +2,7 @@
 
 > **Abstract.** How the showcase build turns two depth frames into a flatness verdict: depth to point cloud, a reusable baseline plane, grid binning with per-cell medians, view fusion weighted by 1/σ², the three-rule verdict, and why the reference plane is always labelled as fitted. This page describes the code that is actually shipped in this repository.
 
-本文按数据流顺序解释每一段在做什么、为什么这么做、以及代码在哪里。所有量内部用毫米，导出时保留毫米并在字段名里标 `_mm`。
+本文按数据流顺序解释每一段在做什么、为什么这么做、以及代码在哪里。代码里统一用毫米，导出时保留毫米并在字段名里标 `_mm`。
 
 ---
 
@@ -181,7 +181,7 @@ $n_i$ 是该格内的有效点数，$\sigma_i$ 是该格深度中值的噪声。
 
 原因是展示版的判据是平整度，不是法向精度：法向表的价值在曲面引导（圆柱、机械臂贴合），那属于另一条实验链。把逐点表塞进一个板面检测的演示里，只会让导出变复杂而没有对应结论。
 
-这条边界在[适用边界](../README.zh-CN.md#适用边界)里写明：圆柱法向的实测结论来自研究构建，不在本仓库的导出能力里。
+这条边界在[适用边界](../README.zh-CN.md#适用边界)里写明：圆柱法向的实测结论来自同一台架的完整实验，不在本仓库的导出能力里。
 
 ---
 

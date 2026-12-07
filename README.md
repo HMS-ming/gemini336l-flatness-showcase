@@ -13,7 +13,7 @@ It was built to answer a narrow question with measurements rather than intuition
 
 *Top: glossy front face at ±1.0 mm tolerance. Bottom: matte back face at ±0.5 mm. Left to right: topography relative to the fitted plane, height relative to the reusable empty-stage baseline, and the worst section under the three-rule verdict.*
 
-> **Scope of this repository.** This is the external showcase build: stereo calibration, baseline reuse, plate inspection, export and the browser UI. The internal research build — the experiment bench for bump ladders, cylinder normals, blank false-alarm runs and data-package tooling — is not included, and neither are the scripts that generate it. All measured results quoted below come from that research build on real specimens; this repository lets you reproduce the plate-inspection path, not the whole study.
+> **Scope.** This repository ships the external showcase build: stereo calibration, baseline reuse, plate inspection, export and the browser UI. Bump ladders, cylinder normals, blank false-alarm runs and the data-package tooling are not included. The results quoted below were measured on real specimens on the same bench; what you can reproduce here is the plate-inspection path.
 
 ## Measured results
 
@@ -44,7 +44,7 @@ Four acquisitions of the same plate (glossy auto-box, glossy fixed-box, glossy r
 
 ### 1. Portable Windows demo (no camera needed)
 
-Download the ZIP from [Releases](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/latest), extract it fully, and double-click `01_启动平整度检测演示系统.cmd`. The browser opens on a built-in panel with two desensitized real acquisitions: a glossy front face at ±1.0 mm and a matte back face at ±0.5 mm. Redraw the evaluation region, change the tolerance or the nominal plate thickness, and the fused 2D/3D maps are recomputed locally.
+Download the ZIP from [Releases](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/latest), extract it fully, and double-click `01_启动平整度检测演示系统.cmd`. The browser opens on a built-in panel with two real acquisitions: a glossy front face at ±1.0 mm and a matte back face at ±0.5 mm. Redraw the evaluation region, change the tolerance or the nominal plate thickness, and the fused 2D/3D maps are recomputed locally.
 
 ### 2. From source
 
@@ -134,12 +134,12 @@ Verified baseline. Do not mix versions across these boundaries without re-runnin
 | Camera | 2 × Orbbec Gemini 336L, USB 3.x, colour + depth |
 | Depth profile | 1280×800 at 30 fps, 0.2 mm depth unit for the submillimetre runs |
 | Orbbec SDK | SDK 2.9.3, `pyorbbecsdk` 2.1.2 |
-| Host | Windows 10/11 x64, Intel Core Ultra 9 275HX (timings above) |
+| Host | Windows 10/11 x64, Intel Core Ultra 9 275HX (timings below) |
 | Python | 3.12 |
 | Dependencies | NumPy, pandas, OpenCV, matplotlib, Pillow, pypdf, pypdfium2; `pyorbbecsdk2` for capture |
 | Calibration board | 10×7, 25 mm squares, A4 and A3 double-sided |
 
-Timing reference on that host: dual-view numeric pass 426.8 ms for ~1,200 cells (219.2 ms for a rectangular region), automatic box selection 106.6 ms, depth pseudo-colour preview 430.0 ms, 2D triple render 231.3 ms, 3D surface render 195.3 ms. Post-capture including figures is about 1.3–1.5 s. Acquisition is the slow part: 20 s warm-up per camera, 52.7 s for both, and 15 frames span 467 ms at 30 fps.
+Timing reference on that host: a dual-view numeric pass over ~1,200 cells takes about 0.43 s, and the post-capture work including figures about 1.3–1.5 s. Acquisition dominates: 20 s warm-up per camera, roughly 53 s for both.
 
 ## Repository layout
 
@@ -177,7 +177,6 @@ src/sfa/                       measurement library
   results.py                   result structures and error decomposition
   config.py                    frozen constants and run configuration
   orbbec.py                    lazy SDK capture adapter
-configs/demo_bench.json        reference camera and noise configuration
 tests/                         unit and regression tests
 docs/                          architecture, protocol, accuracy, case study, troubleshooting
 ```

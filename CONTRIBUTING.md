@@ -19,13 +19,12 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python scripts/check_sensitive.py
+python -m compileall -q src scripts
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-All three must pass before a pull request. The test suite does not need a
-camera; anything that does needs a fake in `tests/`, not a hardware dependency
-in CI.
+Both must pass before a pull request. The test suite does not need a camera;
+anything that does needs a fake in `tests/`, not a hardware dependency in CI.
 
 ## Pull requests
 

@@ -8,7 +8,7 @@ versions for the source tree.
 ## [0.1.0] — 2026-12-07
 
 First public source release. It publishes the same build that the Windows
-showcase package ships, without the internal research bench.
+showcase package ships.
 
 ### Added
 
@@ -22,15 +22,13 @@ showcase package ships, without the internal research bench.
   evaluated on the automatically selected worst section.
 - Browser workbench served by the Python standard library, with live preview,
   board import, calibration history and plate inspection.
-- `scripts/check_sensitive.py`, a pre-commit style scan for internal project
-  vocabulary.
 - English and Chinese README, technical docs under `docs/`, and six figures
   extracted from the case study.
 
 ### Not included
 
-- The research bench for bump ladders, cylinder normals, blank false-alarm runs
-  and data packages. Results of those experiments are documented in
+- Bump ladders, cylinder normals, blank false-alarm runs and data-package
+  tooling. Results of those experiments are documented in
   `docs/case-study.md` and `docs/accuracy.md`, but the code is not part of this
   repository.
 

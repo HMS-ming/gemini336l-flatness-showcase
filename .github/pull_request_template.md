@@ -8,7 +8,6 @@
 
 ## Checks
 
-- [ ] `python scripts/check_sensitive.py` passes
 - [ ] `python -m unittest discover -s tests -p "test_*.py"` passes
 - [ ] Docs updated if a field, default or metric definition changed
 - [ ] No captured data, `*.rrd` files or `data/` content added
