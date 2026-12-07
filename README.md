@@ -48,7 +48,7 @@ Four acquisitions of the same plate (glossy auto-box, glossy fixed-box, glossy r
 
 ### 1. Portable Windows demo (no camera needed)
 
-Download the ZIP from [Releases](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/latest), extract it fully, and double-click `01_启动平整度检测演示系统.cmd`. The browser opens on a built-in panel with two real acquisitions: a glossy front face at ±1.0 mm and a matte back face at ±0.5 mm. Redraw the evaluation region, change the tolerance or the nominal plate thickness, and the fused 2D/3D maps are recomputed locally.
+Download [`Gemini336L-Flatness-Showcase_Windows-x64.zip`](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/download/v0.1.0/Gemini336L-Flatness-Showcase_Windows-x64.zip) (131 MB, embedded Python 3.12 runtime and Orbbec SDK), extract it fully, and double-click `01_启动平整度检测演示系统.cmd`. The browser opens on a built-in panel with two real acquisitions: a glossy front face at ±1.0 mm and a matte back face at ±0.5 mm. Redraw the evaluation region, change the tolerance or the nominal plate thickness, and the fused 2D/3D maps are recomputed locally.
 
 ### 2. From source
 
@@ -84,6 +84,16 @@ python scripts/capture_gemini.py --serial <SERIAL> --frames 30 --warmup 15 \
     --acq-id 20261207_DESK_P1_V1_01 --note "distance / lighting"
 python scripts/calibrate_intrinsics.py --help
 ```
+
+## Interface
+
+![Workbench before a session starts](assets/screenshot-workbench.jpg)
+
+*Workbench view before a session starts: camera roles, the four acceptance steps (colour extrinsics, depth scale, plate alignment, verdict), the guide column that states what to put in front of the cameras and what each limit is, and the two live previews. The built-in examples open in the flatness panel shown next.*
+
+![Flatness panel on the built-in example](assets/screenshot-flatness.jpg)
+
+*Flatness panel on the built-in example. Step 1 fixes the empty-stage baseline; step 2 lists both specimens and shows PV 2.39 mm, 100.0% coverage, the three-rule split and the 2D/3D maps. Changing the evaluation box, the tolerance or the nominal thickness recomputes the fusion locally.*
 
 ## Pipeline
 

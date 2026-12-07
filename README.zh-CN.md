@@ -48,7 +48,7 @@
 
 ### 一、Windows 便携演示（无需相机）
 
-从 [Releases](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/latest) 下载 ZIP，**完整解压**后双击 `01_启动平整度检测演示系统.cmd`。浏览器会打开内置面板，含两组真实采集：黑色亚克力高光正面（±1.0 mm）与哑光反面（±0.5 mm）。可重新框选评价区、修改容差或标称板厚，系统在本地重新完成双视角逆方差融合并重绘 2D/3D 图。
+从 [Releases](https://github.com/HMS-ming/gemini336l-flatness-showcase/releases/download/v0.1.0/Gemini336L-Flatness-Showcase_Windows-x64.zip) 下载 `Gemini336L-Flatness-Showcase_Windows-x64.zip`（131 MB，内置 Python 3.12 运行时与 Orbbec SDK），**完整解压**后双击 `01_启动平整度检测演示系统.cmd`。浏览器会打开内置面板，含两组真实采集：黑色亚克力高光正面（±1.0 mm）与哑光反面（±0.5 mm）。可重新框选评价区、修改容差或标称板厚，系统在本地重新完成双视角逆方差融合并重绘 2D/3D 图。
 
 ### 二、从源码运行
 
@@ -84,6 +84,16 @@ python scripts/capture_gemini.py --serial <SERIAL> --frames 30 --warmup 15 \
     --acq-id 20261207_DESK_P1_V1_01 --note "摆位/距离/光照"
 python scripts/calibrate_intrinsics.py --help
 ```
+
+## 界面
+
+![开始标定前的工作台](assets/screenshot-workbench.jpg)
+
+*开始标定前的工作台：主/辅相机角色、四步验收进度（彩色外参、深度尺度复核、平板对齐复核、本轮验收）、右侧逐步向导（说明该放什么、每个门槛是多少），以及两路实时预览位。内置示例在下一个面板里打开。*
+
+![内置示例的平整度面板](assets/screenshot-flatness.jpg)
+
+*内置示例的平整度面板：步骤 1 建立空台面基线，步骤 2 列出两组示例样件，展示 PV 2.39 mm、覆盖率 100.0%、三规则拆分与 2D/3D 图。改动评价框、容差或标称板厚后，双视角融合会在本地重新计算。*
 
 ## 数据链路
 
