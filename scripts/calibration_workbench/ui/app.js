@@ -58,7 +58,6 @@ async function action(path, body = {}, onError) {
 function receive(state) {
   const previous = mode.state;
   mode.state = state;
-  if (state.experiment_mode !== previous?.experiment_mode && !state.preview_on) el("setup").open = true;
   if (state.error && state.error !== previous?.error) showNotice(state.error, true);
   if (state.session?.version !== previous?.session?.version) {
     setImportStatus("");
@@ -81,7 +80,6 @@ function receive(state) {
     if (state.plate?.pass) mode.plate = false;
     clearBoxes();
   }
-  if (!isShowcase(state)) window.experimentUI?.onState(state);
   if (mode.tab === "history" && previous?.busy && !state.busy) loadHistory();
   render();
   if (!showcaseDialogAutoOpened && isShowcase(state) && state.flatness_demo?.specimens?.length && !el("flatness-dialog")?.open) {
@@ -171,9 +169,9 @@ function render() {
   if (!state) return;
   const showcase = isShowcase(state);
   const busy = state.busy || mode.sending || mode.detectingPlate || mode.detectingScale;
-  const lab = !showcase && mode.tab === "lab";
+  const lab = false;
   const replay = !!mode.replay;
-  const single = !showcase && state.experiment_mode === "single";
+  const single = false;
   if (showcase) {
     document.title = "双视角 3D 表面形貌评估与平整度检测演示系统";
     const brandText = document.querySelector(".brand > span:last-child");
@@ -197,23 +195,10 @@ function render() {
       quickScan.classList.add("secondary");
     }
   }
-  el("lab-tab").hidden = showcase;
-  el("noise-calib-open").hidden = showcase;
-  el("depth-check-open").hidden = showcase;
-  const impBtn = el("experiment-import-button");
-  if (impBtn) impBtn.hidden = showcase;
-  const impSec = el("experiment-import-section");
-  if (impSec && showcase) impSec.hidden = true;
-  const impStatus = el("experiment-import-status");
-  if (impStatus && showcase) impStatus.hidden = true;
   el("work-view").dataset.view = lab ? "lab" : replay ? "replay" : "work";
   el("work-view").dataset.cameraMode = single && lab ? "single" : "dual";
   renderCalibrationProgress(state, lab || !!mode.replay);
   const connected = state.feeds.filter((feed) => feed.live).length;
-  if (!showcase) {
-    window.depthCheckUI?.render(state, busy, connected);
-    window.noiseCalibUI?.render(state, busy, connected);
-  }
   window.flatnessDemoUI?.render(state, busy, connected);
   el("connection-dot").classList.toggle("live", connected === 2 || (single && state.feeds[0].live));
   el("connection-dot").classList.toggle("partial", !single && connected === 1);
@@ -286,11 +271,10 @@ function render() {
   const sample = mode.history.find((record) => record.photos);
   el("compare").hidden = lab || (!sample && !mode.replay);
   el("compare").textContent = mode.replay ? "返回实时画面" : "查看上轮图像";
-  setText(el("view-kind"), mode.replay ? "保存的彩色照片" : window.experimentUI?.previewHint() || "实时彩色预览");
+  setText(el("view-kind"), mode.replay ? "保存的彩色照片" : "实时彩色预览");
   el("board-setup").hidden = lab;
   setText(el("setup-heading"), lab ? "相机设置" : "相机与棋盘");
   el("guide-title").closest("section").hidden = lab;
-  window.experimentUI?.paint(state);
   const [tag, title, hint, note, appearance] = stateText(state);
   el("guide-tag").textContent = tag;
   el("guide-title").textContent = title;
@@ -396,8 +380,7 @@ function render() {
     const queueMs = !mode.replay && detail.live ? detail.queue_ms : null;
     feed.timing.textContent = Number.isFinite(queueMs) ? "RGB · 排队 "+Math.round(queueMs)+" ms" : "RGB";
     feed.timing.title = Number.isFinite(queueMs) ? "SDK 收到图像至程序取出图像的时间" : "";
-    const interact = lab ? window.experimentUI?.allowed() && (!single || index === 0) && (window.experimentUI?.editing() ||
-      index === 0 && window.experimentUI?.marking()) : (mode.plate || !!mode.scaleStage);
+    const interact = mode.plate || !!mode.scaleStage;
     feed.screen.classList.toggle("selecting", interact && !mode.replay && !busy && detail.live);
     renderFrame(feed, detail);
     overlay(feed, !lab && !mode.replay && detail.found && !mode.plate && !mode.scaleStage ? detail.outline : null);
@@ -503,7 +486,7 @@ function overlay(feed, outline) {
     c.closePath();
     c.stroke();
   }
-  if (feed.box && (mode.plate || mode.scaleStage || window.experimentUI?.showPlateBox()) && !mode.replay) {
+  if (feed.box && (mode.plate || mode.scaleStage) && !mode.replay) {
     c.strokeStyle = "#65f0d4";
     c.fillStyle = "#65f0d425";
     if (Array.isArray(feed.box[0])) {
@@ -529,7 +512,6 @@ function overlay(feed, outline) {
       c.fillText(index ? "B" : "A",x*width+9*pixel,y*height-7*pixel);
     });
   }
-  if (feed.n === 1) window.experimentUI?.marker(c,width,height);
 }
 
 function trackBox(feed, event, phase) {
@@ -553,15 +535,10 @@ function trackBox(feed, event, phase) {
     render();
     return;
   }
-  if (mode.tab === "lab" && window.experimentUI?.marking()) {
-    if (phase === "start" && feed.n === 1) window.experimentUI.mark(x,y);
-    return;
-  }
   if (phase === "start") {
     feed.canvas.setPointerCapture(event.pointerId);
     if ((mode.plate && mode.autoPlate === "region") || (mode.scaleStage && mode.scaleFace)) clearBoxes();
     if (mode.plate) { feed.marks = []; mode.autoPlate = false; }
-    if (mode.tab === "lab") window.experimentUI?.startManualBox();
     feed.anchor = [x, y];
   }
   if (!feed.anchor) return;
@@ -653,7 +630,7 @@ function renderScaleDiagnostic(result) {
 }
 
 function renderResults(state) {
-  const visible = !!state.stereo && mode.tab !== "lab" && !mode.replay;
+  const visible = !!state.stereo && !mode.replay;
   el("results").hidden = !visible;
   el("result-verdict").hidden = !visible;
   if (!state.stereo) return;
@@ -748,22 +725,11 @@ function renderResults(state) {
 }
 
 function setView(tab) {
-  if (isShowcase() && tab === "lab") tab = "work";
   const previousTab = mode.tab;
-  const fromLab = previousTab === "lab";
   mode.tab = tab;
-  if (tab === "lab") {
-    mode.replay = null;
-    mode.plate = false;
-    mode.scaleStage = null;
-    if (!fromLab) clearBoxes();
-    window.experimentUI?.onEnter();
-  } else if (fromLab) {
-    clearBoxes();
-  }
   el("work-view").hidden = tab === "history";
   el("history-view").hidden = tab !== "history";
-  ["work","lab","history"].forEach((name) => {
+  ["work","history"].forEach((name) => {
     el(name + "-tab").classList.toggle("active", tab === name);
     el(name + "-tab").setAttribute("aria-pressed", String(tab === name));
   });
@@ -788,8 +754,7 @@ el("quick-scan").onclick = async () => {
 el("preview").onclick = () => {
   mode.replay = null;
   if (mode.state.preview_on) return action("disconnect");
-  const serials = mode.state.experiment_mode === "single" ? [el("primary").value] :
-    [el("primary").value, el("secondary").value];
+  const serials = [el("primary").value, el("secondary").value];
   return action("connect", { serials });
 };
 ["primary", "secondary"].forEach((id) => { el(id).onchange = render; });
@@ -897,10 +862,6 @@ el("action").onclick = async () => {
     if (await action("leave")) return action("session", board);
     return;
   }
-  if (next === "show-experiment") {
-    setView(isShowcase() ? "work" : "lab");
-    return;
-  }
   if (next === "open-flatness") {
     el("flatness-open")?.click();
     return;
@@ -943,11 +904,8 @@ el("compare").onclick = () => {
 };
 el("work-tab").onclick = () => setView("work");
 el("history-tab").onclick = () => setView("history");
-el("lab-tab").onclick = () => setView("lab");
 window.addEventListener("keydown", (event) => {
   if (mode.tab === "work" && !event.repeat && event.key === "Enter" &&
-      !el("depth-check-dialog")?.open &&
-      !el("noise-calib-dialog")?.open &&
       !el("flatness-dialog")?.open &&
       !event.target.closest?.("input, select, summary, button, a") &&
       !el("task-bar").hidden && !el("action").disabled && el("action").dataset.action !== "recapture") {

@@ -32,7 +32,7 @@ function maxColorError(label, value, limit, unit) {
 }
 
 function colorChecks(stereo) {
-  // Keep the limits aligned with the acceptance check in experiment.py.
+  // Keep the limits aligned with the acceptance check in the backend.
   return [
     maxColorError("留出角点 RMS 最大值", stereo.holdout_pos_err_mm, 2, " mm"),
     maxColorError("留出角度最大值", stereo.holdout_rot_err_deg, .5, "°"),
@@ -69,12 +69,11 @@ function calibrationVerdict(data) {
   const depthTrial = data.session?.depth_trial || data.depth_trial;
   const showcase = !!(data.showcase_mode ?? (typeof mode !== "undefined" && mode.state?.showcase_mode));
   const accepted = showcase ? !!data.calibration_accepted :
-    (data.experiment_allowed ?? (data.fit_matrix && scale?.pass && plate?.pass &&
-      plate.validated_pose_count >= 3 && plate.p95_mm <= 2));
+    (data.fit_matrix && scale?.pass && plate?.pass &&
+      plate.validated_pose_count >= 3 && plate.p95_mm <= 2);
   if (accepted) {
     return [depthTrial ? "深度修正验收通过" : "本轮合格",
-      showcase ? "彩色外参、深度尺度和平板对齐均已验收通过。可进入实物板面平整度检测。" :
-        "彩色外参、深度尺度和平板对齐均已验收通过。可进入实验工作台。",
+      "彩色外参、深度尺度和平板对齐均已验收通过。可进入实物板面平整度检测。",
       "good"];
   }
   if (!scale?.pass) {
@@ -188,9 +187,8 @@ function guideSteps(state) {
       what: state.stereo ? "哑光平板与量具" : "已存 10 组棋盘照片",
       how: state.stereo ? "取下棋盘，准备哑光平板进入下一项复核" : "等待或手动重试解算外参",
       count: "棋盘 10/10 组已采齐",
-      next: state.experiment_allowed ? "点击「开始样件实验」进入实验工作台" :
-        !state.scale?.result?.pass ? "点击「复核深度尺度」" : "点击「复核平板」",
-      tech: "只有彩色外参、深度尺度与平板对齐三项全部通过后，才会解锁双视角实验工作台；V1 尺度通过也可启用单视角实验。",
+      next: !state.scale?.result?.pass ? "点击「复核深度尺度」" : "点击「复核平板」",
+      tech: "彩色外参、深度尺度与平板对齐三项全部通过后，才会解锁双视角板面检测。",
     };
   }
   return {
@@ -250,8 +248,8 @@ function stateText(state) {
   const index = state.session.captures.length;
   if (index >= state.poses.length) {
     return [state.stereo ? "彩色外参" : "棋盘采集完成",
-      state.stereo ? (state.experiment_allowed ? "本轮标定已通过" : "彩色外参已通过") : "已保存全部棋盘照片",
-      state.experiment_allowed ? "可以进入实验工作台，建立平板基线。" :
+      state.stereo ? "彩色外参已通过" : "已保存全部棋盘照片",
+      
       state.stereo ? (state.quality_feature && !state.scale?.result?.pass ?
         "先用同一块哑光板做两个已知位置的深度尺度复核。" : "切换到平板对齐复核后，按画面中的指引选区。") :
         "解算会用前 7 对照片，最后 3 对专门检查误差。",
@@ -316,9 +314,6 @@ function actionInfo(state) {
   if (state.showcase_mode && state.calibration_accepted && state.quality_feature) {
     return ["本轮标定验收通过", "可立即进入实物板面平整度检测。", "打开实物平整度检测", "open-flatness", false];
   }
-  if (state.experiment_allowed && state.quality_feature) {
-    return ["本轮标定验收通过", "接下来可建立平板基线。", "开始样件实验", "show-experiment", false];
-  }
   if (state.stereo) {
     return ["进入深度复核", "按现场条件准备一块固定的哑光平板。", "复核平板", "show-plate", false];
   }
@@ -347,7 +342,7 @@ function calibrationStages(state) {
       ["待复核", "pending"],
   ];
   const verdict = calibrationVerdict(state);
-  return [...stages, verdict[2] === "good" ? ["合格 · 可做实验", "passed"] :
+  return [...stages, verdict[2] === "good" ? ["合格 · 可做测量", "passed"] :
     verdict[2] === "caution" ? ["未通过", "failed"] : ["待验收", "pending"]];
 }
 

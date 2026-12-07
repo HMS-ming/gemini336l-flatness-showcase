@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 window.flatnessDemoUI = (() => {
   const get = (id) => document.getElementById("flatness-" + id);
@@ -7,7 +7,6 @@ window.flatnessDemoUI = (() => {
   const baseBtn = get("baseline-btn");
   const detectBoardBtn = get("detect-board");
   const clearBoardBtn = get("clear-board");
-  const reuseBtn = get("reuse-btn");
   const newBtn = get("new-btn");
   const baseStatus = get("baseline-status");
   const baseBoxWrap = get("baseline-box");
@@ -81,7 +80,7 @@ window.flatnessDemoUI = (() => {
       const head = node("div", "camera-head");
       head.append(node("strong", "role", title), node("span", "serial", hint));
       const imageBox = node("div", "depth-image-box");
-      const img = node("img", "depth-check-image");
+      const img = node("img", "dialog-image");
       img.alt = title;
       img.draggable = false;
       imageBox.append(img);
@@ -288,7 +287,7 @@ window.flatnessDemoUI = (() => {
       fig.append(img, node("figcaption", "text-muted", label));
       charts.append(fig);
     }
-    const opsRow = node("div", "depth-check-actions");
+    const opsRow = node("div", "dialog-actions");
     const recalcBtn = node("button", "button small secondary", "按当前容差/板厚重算");
     recalcBtn.type = "button";
     recalcBtn.disabled = !!busy;
@@ -321,7 +320,7 @@ window.flatnessDemoUI = (() => {
     opsRow.append(recalcBtn, autoBoxBtn);
     detailEl.append(opsRow);
 
-    const links = node("div", "depth-check-actions");
+    const links = node("div", "dialog-actions");
     for (const [file, label] of [["2d.png", "下载 2D 图"], ["3d.png", "下载 3D 图"], ["grid.csv", "下载网格明细 CSV"], ["report.json", "下载指标 JSON"]]) {
       const a = node("a", "button small secondary", label);
       a.href = `/api/flatness/${session.id}/specimen/${item.id}/${file}`;
@@ -450,16 +449,9 @@ window.flatnessDemoUI = (() => {
     const baseIssue = issue && !specIssue;
     const showcase = !!state.showcase_mode;
     const hasDemoSpecimens = !!(session?.specimens?.length);
-    const reusable = showcase ? null : state.flatness_reusable_pose;
-
     const controlsBusy = busy || detectingBoard;
     viewSelect.disabled = controlsBusy;
     newBtn.disabled = controlsBusy;
-    reuseBtn.hidden = showcase || !reusable;
-    reuseBtn.disabled = controlsBusy;
-    if (reusable) {
-      setText(reuseBtn, `复用摆位 ${reusable.pose_id} 基线`);
-    }
     baseBtn.disabled = controlsBusy || !(viewSelect.value === "dual" ? dualBaseReady : v1Live);
     detectBoardBtn.disabled = controlsBusy || !(viewSelect.value === "dual" ? dualBaseReady : v1Live);
     clearBoardBtn.hidden = !boardCandidate;
@@ -480,7 +472,7 @@ window.flatnessDemoUI = (() => {
       baseIssue ? issue :
       offlineShowcaseReady ? "当前未连接相机（离线展示模式），已加载预置实测演示样件；接入双机后可重采基线并扫描新板件。" :
       (!v1Live ? "请先开启主相机 V1 实时预览。" :
-        !dualBaseReady && !hasBaseline && !reusable ? (showcase ? "当前使用 V1 单视角。可在「历史记录」中载入已通过的标定轮次获取双视角外参。" :
+        !dualBaseReady && !hasBaseline ? (showcase ? "当前使用 V1 单视角。可在「历史记录」中载入已通过的标定轮次获取双视角外参。" :
           "当前使用 V1 单视角。可在「历史记录」中恢复已通过的标定轮次，一键复用裸平板基线与双视角外参。") :
         !dualSelectable ? "当前使用 V1 单视角（若需双视角融合，请先打开或通过双机标定轮次）。" :
         "用通用板做基线时，让定位码面朝向相机，先点「自动框选大板」。");
@@ -592,12 +584,6 @@ window.flatnessDemoUI = (() => {
     const autoBoard = !!(boardCandidate || mode.state?.flatness_demo?.baseline?.outline);
     clearBoardCandidate();
     action("flatness/baseline", {view_mode: viewSelect.value, auto_board: autoBoard}, (msg) => { requestError = msg; });
-  };
-  reuseBtn.onclick = () => {
-    requestError = "";
-    errorStage = "base";
-    clearBoardCandidate();
-    action("flatness/reuse-baseline", {}, (msg) => { requestError = msg; });
   };
   specBtn.onclick = () => {
     requestError = "";

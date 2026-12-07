@@ -59,23 +59,11 @@ function renderHistoryEntry(entry, [verdict, detail, style], status) {
         el("flatness-open")?.click();
       }, true));
     } else {
-      controls.append(status === "passed" ?
-        historyButton("打开实验工作台", () => openHistoryRound(entry, "lab"), true) :
+      controls.append(
         historyButton("继续标定", () => openHistoryRound(entry, "work"), true));
     }
   }
   if (entry.photos) controls.append(historyButton("回看图像", () => seeHistory(entry.version)));
-  const exports = showcase ? [] : (entry.experiment_exports || []);
-  for (const experiment of exports) {
-    const single = experiment.camera_mode === "single";
-    const prefix = single ? "V1 " : exports.length > 1 ? "双视角 " : "";
-    const base = "/api/experiment/" + encodeURIComponent(experiment.version) + "/";
-    for (const [file, label] of [["results.zip", "下载结果包"], ["reproduction.zip", "下载复算包（含原始深度）"]]) {
-      const link = historyElement("a", prefix + label, "button small secondary");
-      link.href = base + file;
-      controls.append(link);
-    }
-  }
   row.append(header, description, milestones, controls);
 
   const more = historyElement("details", "", "history-detail");
@@ -120,9 +108,6 @@ function renderHistory() {
 }
 
 async function loadHistory() {
-  if (!mode.state?.showcase_mode && typeof loadImportedExperiments === "function") {
-    loadImportedExperiments();
-  }
   try {
     mode.history = await api("history");
     renderHistory();
